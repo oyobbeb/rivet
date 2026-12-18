@@ -24,3 +24,19 @@ jobs:
         run: python3 server/examples/launch.py target/debug/rivet-server
       - run: cargo run --locked --example compare
       - run: cargo run --locked --release -- demo
+
+  tauri:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: integrations/tauri
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: rustup override set stable
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo build --locked --lib
+      - run: cargo test --locked

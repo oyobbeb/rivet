@@ -1,0 +1,17 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "rivet-tauri"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "MIT"
+publish = false
+
+[dependencies]
+rivet-verify = { path = "../../crates/verify" }
+tauri = { version = "~2.12", default-features = false }
+
+[dev-dependencies]
+tauri = { version = "~2.12", default-features = false, features = ["test"] }
