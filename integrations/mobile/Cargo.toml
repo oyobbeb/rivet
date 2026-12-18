@@ -1,0 +1,16 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "rivet-mobile"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+rivet-verify = { path = "../../crates/verify" }

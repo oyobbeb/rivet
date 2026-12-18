@@ -40,3 +40,28 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo build --locked --lib
       - run: cargo test --locked
+
+  mobile:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: rustup override set stable
+      - run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - run: cargo fmt --manifest-path integrations/mobile/Cargo.toml --check
+      - run: cargo clippy --manifest-path integrations/mobile/Cargo.toml --locked --all-targets -- -D warnings
+      - run: sh integrations/mobile/build-ios.sh
+      - run: sh integrations/mobile/smoke.sh
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --target aarch64-linux-android
+      - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
+      - run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358" NDK_HOST_TAG=linux-x86_64 sh integrations/mobile/build-android.sh
