@@ -66,6 +66,59 @@ A denied request gets HTTP 403. An unavailable policy or exhausted challenge
 store gets 503. Malformed requests get a 4xx response. Treat every failure
 as a denial for that operation. Use a fresh challenge on retry.
 
+## Require a TPM quote in the lab
+
+Use Docker with Linux containers, Python 3, and OpenSSL 3. Run these commands
+from the repository root.
+
+```sh
+cargo build --locked -p rivet-server
+docker build --tag rivet-swtpm:lab server/examples/swtpm
+python3 -B server/examples/attested_launch.py target/debug/rivet-server rivet-swtpm:lab
+```
+
+The example creates an isolated software TPM and a temporary device key.
+It approves a valid request once. It rejects missing evidence, a retry with
+the consumed nonce, replay, a stale quote, and a change to PCR 7.
+
+To require this check for a device, add the following `attestation` entry
+to its policy row. Supply the approved attestation public key and the raw
+SHA-256 bank values as hex. Provision them through a trusted channel.
+
+```json
+{
+  "attestation": {
+    "kind": "tpm2",
+    "ak": "<65-byte uncompressed P-256 point>",
+    "pcr0": "<32-byte reference value>",
+    "pcr7": "<32-byte reference value>"
+  }
+}
+```
+
+Omit the entry for device-only authentication. A null policy, an unknown
+provider, or reusing the device key as the attestation key invalidates the
+policy. A malformed policy returns 503 and clears outstanding challenges.
+
+For an enrolled device with this requirement, obtain the usual challenge.
+Use the [request binding](../crates/attestation/README.md) as the quote's
+qualifying data. Add the following object to the signed launch request.
+Keep the device signature at the top level.
+
+```json
+{
+  "attestation": {
+    "quote": "<hex TPMS_ATTEST>",
+    "signature": "<hex DER signature over the quote>"
+  }
+}
+```
+
+The server consumes the nonce during device signature verification, before
+checking the quote. Retry with a fresh challenge. The server rejects unsolicited
+evidence and accepts no keys or reference measurements from this request.
+Read [the trust limits](../docs/attestation.md) before using the example.
+
 ## Deployment boundary
 
 This example uses local HTTP and a single in-memory challenge store. Keep it

@@ -7,7 +7,8 @@ one development run. It makes no claim of certification or complete device cover
 
 | Surface | Check | Result |
 | --- | --- | --- |
-| Rust workspace | `cargo test --workspace --locked`, Clippy with warnings denied, documentation and package rebuilds | 26 tests including two documentation examples. All four packages rebuilt. |
+| Rust workspace | `cargo test --workspace --locked`, Clippy with warnings denied, documentation and package rebuilds | 32 tests including two documentation examples. All five packages rebuilt. |
+| Software TPM | [Live quote exchange](../server/README.md#require-a-tpm-quote-in-the-lab) with a fresh swtpm and independent `tpm2_checkquote` checks | The server approved a matching quote once. Missing evidence consumed the attempt. Replay, a quote for another nonce and a signed quote after extending PCR 7 returned 403. |
 | File format | Independent OpenSSL v1 test vector and both directions of verification with the previous CLI | Old and new CLI produced identical signatures for the same key and file. |
 | Axum | [Live HTTP example](../server/examples/launch.py) with OpenSSL, Swift and Java clients | The assigned profile was returned once. Replay and wrong tenant returned 403. Disabled access returned 403 and missing policy returned 503. |
 | Tauri 2 | Mock runtime startup with verified bytes, modified bytes and a state collision | Three startup tests and the Rust example passed. No GUI or installed app was exercised. |

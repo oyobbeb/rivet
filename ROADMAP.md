@@ -9,7 +9,7 @@ No tag, publication or security certification is implied.
 | v0.2 | Standalone [release verifier](crates/verify/README.md) | File and byte APIs, independent OpenSSL vector, CLI interoperability |
 | v0.3 | [Device enrollment and authentication](crates/device/README.md) | Administrator-approved P-256 keys, scoped challenges, expiry and replay tests |
 | v0.4 | [Server access control](server/README.md) | Loopback launch profile service with revocation and key rotation. Production deployment remains open. |
-| v0.5 | [TPM and remote attestation research](docs/attestation.md) | Platform comparison and test plan. No hardware verdicts in the current service. |
+| v0.5 | [TPM and remote attestation research](docs/attestation.md) | Request binding and a software TPM launch test with pinned PCRs 0 and 7. Hardware provenance and mobile providers remain open. |
 | v1.0 | Validated native application protection SDK | Release criteria below remain open. |
 
 The [Tauri](integrations/tauri/README.md) adapter verifies release data during

@@ -36,12 +36,13 @@ format change, describe migration and compatibility before changing the version.
 
 ## Source layout
 
-The root workspace includes the `rivet-native` CLI, two libraries and a
+The root workspace includes the `rivet-native` CLI, three libraries and a
 reference server. The optional adapters use separate manifests and lockfiles
 to keep their platform and toolchain dependencies out of the core.
 
 - [`crates/verify`](crates/verify/) owns the release signature format and independent test vector.
 - [`crates/device`](crates/device/) owns the challenge protocol, expiry and replay checks.
+- [`crates/attestation`](crates/attestation/) binds evidence to an operation and checks the TPM quote.
 - [`server`](server/) loads operator policy and protects the launch endpoint.
 - [`integrations/tauri`](integrations/tauri/) checks release data before exposing it to native code.
 - [`integrations/mobile`](integrations/mobile/) contains the Swift, C and JNI boundaries.
@@ -62,6 +63,7 @@ Keep unit tests next to the code they exercise. Test the command line in
 ## Platform checks
 
 Run the [server exchange](server/README.md) with Python 3 and OpenSSL 3.
+Use Docker for the [software TPM exchange](server/README.md#require-a-tpm-quote-in-the-lab).
 Run `cargo test --manifest-path integrations/tauri/Cargo.toml --locked` with
 the [Tauri prerequisites](integrations/tauri/README.md). The [mobile checks](integrations/mobile/README.md)
 compile the native libraries and exercise Swift and Java with disposable keys.

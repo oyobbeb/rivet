@@ -16,12 +16,13 @@ for remaining work before production use.
 | Check a file or byte buffer in Rust | [rivet-verify](crates/verify/README.md) |
 | Prove possession of an enrolled P-256 key | [rivet-device](crates/device/README.md) |
 | Authorize a launch profile with Axum | [Local service](server/README.md) |
+| Check a TPM quote for a specific launch request | [rivet-attestation](crates/attestation/README.md) |
 | Verify release data when a Tauri app starts | [Tauri 2 adapter](integrations/tauri/README.md) |
 | Verify bytes and sign a launch request with Swift or Java | [iOS and Android](integrations/mobile/README.md) |
 
 ## Try it locally
 
-Get the [source archive](https://github.com/oyobbeb/rivet/archive/refs/heads/main.zip)
+Get the [development source archive](https://github.com/oyobbeb/rivet/archive/refs/heads/develop.zip)
 or clone this repository. The CLI is built from source. No crates.io download of
 a package named `rivet` is needed.
 
@@ -63,6 +64,10 @@ python3 server/examples/launch.py target/debug/rivet-server
 On Windows use the `.exe` suffix. The demo provisions a public key in a
 temporary policy. One signed request receives a profile. Replay, a different
 tenant and revocation are denied. The server listens only on loopback.
+
+The [software TPM example](server/README.md#require-a-tpm-quote-in-the-lab)
+also checks a signed quote against the expected request and measurements.
+It uses an isolated Docker container and a disposable attestation key.
 
 ## Experiment with identifiers
 

@@ -1,8 +1,8 @@
 # Remote attestation research for v0.5
 
-**Status** · Design study. The current server verifies a P-256 signature against
-an administrator-approved key. It has no evidence verifier and makes no
-hardware-backed claim.
+**Status** · The [loopback service](../server/README.md#require-a-tpm-quote-in-the-lab)
+can require a TPM 2.0 quote alongside the device signature. The integration
+test uses a software TPM. Hardware and mobile provider checks remain open.
 
 ## Which question can the server answer?
 
@@ -18,7 +18,31 @@ and returns a result with a limited lifetime. The service applies its own
 access policy to that result. It must never accept a client-supplied flag
 such as `isTrusted`.
 
-## Platform choices
+## What the lab checks
+
+The [verifier](../crates/attestation/README.md) binds the quote to the
+enrolled device key and the exact signed operation. The server generates a
+single-use nonce with a 60-second lifetime. It checks the device signature,
+the quote signature under the pinned attestation key, the binding and the
+approved digest of PCRs 0 and 7. A policy update invalidates pending requests.
+
+The [Docker helper](../server/examples/swtpm/quote.sh) starts a fresh
+[swtpm](https://github.com/stefanberger/swtpm/wiki/Using-the-Intel-TSS-with-swtpm)
+with no external network or host mounts. The test driver provisions its public
+key directly and expects two zeroed registers. These values apply only to
+this lab. The helper runs
+[`tpm2_quote`](https://tpm2-tools.readthedocs.io/en/latest/man/tpm2_quote.1/)
+and [`tpm2_checkquote`](https://tpm2-tools.readthedocs.io/en/latest/man/tpm2_checkquote.1/)
+on every request. After extending PCR 7, the quote still has a valid
+signature. The service rejects it because its measurements changed.
+
+The lab trusts the supplied key. It does not verify an endorsement chain,
+prove that both keys reside on one device, validate an event log, or detect
+relayed requests. A software TPM can reproduce the protocol. See the
+[TPM 2.0 Library specification](https://trustedcomputinggroup.org/resource/tpm-library-specification/)
+for the underlying structures.
+
+## Platform work still open
 
 | Platform | Evidence to evaluate | Limit |
 | --- | --- | --- |
@@ -26,15 +50,14 @@ such as `isTrusted`.
 | iOS | [App Attest](https://developer.apple.com/documentation/devicecheck/establishing-your-app-s-integrity) for key enrollment and per-request assertions. Check the app identity, challenge and assertion counter on the [server](https://developer.apple.com/documentation/devicecheck/validating-apps-that-connect-to-your-server). | A CryptoKit signature alone supplies no App Attest evidence. App Attest keys and the Rivet device key have separate roles. |
 | Android | Bind a [Play Integrity standard request](https://developer.android.com/google/play/integrity/standard) to the operation via `requestHash`. Check the returned request details, app and device verdicts on the server. Where hardware key provenance matters, independently validate the [key attestation chain](https://developer.android.com/privacy-and-security/security-key-attestation), roots, challenge, security level and revocation status. | A valid Android Keystore signature can come from different key storage implementations. Evaluate distribution channels and devices without Google Play separately. |
 
-## Proposed evidence binding
+## Requirements for additional providers
 
 1. At enrollment, associate an approved tenant and device with the device
    public key, platform, expected app identifier and provider key identity.
    Require explicit approval when a reset or reinstallation changes a key.
-2. Issue a single-use challenge. For a new, versioned protocol, bind the
-   complete operation, audience, tenant, device, nonce, enrollment key
-   fingerprint and relevant request bytes to the provider's evidence.
-   Keep the existing device v1 message stable for compatible clients.
+2. Use the versioned request binding for launch. Define a new version if
+   extra request fields change what the server authorizes. Keep the device
+   v1 message stable for compatible clients.
 3. Verify provider evidence on a trusted server. Check freshness and reject
    mismatched bindings before the operation can run. Atomically consume the
    nonce and update any provider replay counter once.

@@ -32,6 +32,11 @@ keys to evaluate them.
   device and operation. The loopback [server](server/README.md) checks a local
   allowlist. An observed policy change or read failure drops pending proofs.
   A machine owner who controls this service can replace its policy.
+- The optional [TPM lab](docs/attestation.md) checks a quote against a separate
+  pinned attestation key and two reference measurements. The operator must
+  authenticate these values independently. A signature alone cannot establish
+  physical key storage, co-location of both keys or a trusted boot history.
+  Never use the lab's zeroed registers as a production baseline.
 - The example returns a profile name for one approved request. Apply access
   control directly to each protected server operation. A locally cached profile
   cannot grant access. Revocation does not recall previously released data.

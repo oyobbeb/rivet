@@ -9,6 +9,7 @@ Rivet은 배포 파일의 서명을 검증하고, 등록한 기기에만 서버�
 | Rust 앱에서 파일이나 바이트 검증 | [서명 검증 라이브러리](crates/verify/README.md) |
 | 기기별 공개키 등록과 일회용 요청 서명 | [기기 인증](crates/device/README.md) |
 | 서버에서 실행 프로필 접근 제어 | [Axum 예제](server/README.md) |
+| 실행 요청에 연결된 TPM 서명과 측정값 확인 | [가상 TPM 예제](server/README.md#require-a-tpm-quote-in-the-lab) |
 | Tauri 앱 시작 시 리소스 확인 | [Tauri 연동](integrations/tauri/README.md) |
 | Swift와 Java에서 서명 검증 및 기기 인증 | [iOS와 Android 연동](integrations/mobile/README.md) |
 
@@ -42,7 +43,16 @@ python3 server/examples/launch.py target/debug/rivet-server
 
 예제는 임시 기기 키를 등록하고 로컬 서버를 띄웁니다. 유효한 요청에 프로필을 한 번 반환하고 재사용, 다른 테넌트의 요청, 권한 회수 후 접근을 거부합니다.
 
-서버는 자신이 제공하는 데이터의 접근을 통제합니다. 로컬 프로그램의 실행이나 역공학을 완전히 차단할 수는 없습니다. TPM, Apple App Attest, Android Play Integrity는 [원격 증명 연구](docs/attestation.md) 단계입니다.
+Docker가 있으면 같은 서버에서 가상 TPM 증명도 확인할 수 있습니다.
+
+```sh
+docker build --tag rivet-swtpm:lab server/examples/swtpm
+python3 -B server/examples/attested_launch.py target/debug/rivet-server rivet-swtpm:lab
+```
+
+서버는 등록한 증명 키로 서명을 검증하고, 해당 요청과 PCR 0·7 측정값이 정책에 맞는지 확인합니다. 예제는 PCR 7을 바꾼 뒤 유효한 서명이 있어도 접근이 거부되는지 검사합니다.
+
+서버는 자신이 제공하는 데이터의 접근을 통제합니다. 로컬 실행이나 역공학을 완전히 차단할 수는 없습니다. 실제 TPM의 출처 확인과 Apple App Attest, Android Play Integrity 연동은 [후속 연구](docs/attestation.md)로 남아 있습니다.
 
 ## 이름을 바꾸면 컴파일 결과도 바뀔까
 
