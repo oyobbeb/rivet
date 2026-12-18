@@ -1,9 +1,9 @@
 <p align="center"><img src="assets/rivet.svg" alt="An R secured by a sliding bolt" width="96"></p>
 <h1 align="center">Rivet</h1>
-<p align="center">Sign a release. Verify the exact bytes that arrived.</p>
+<p align="center">An open-source application protection framework for native software.</p>
 <p align="center"><a href="README.ko.md">한국어</a> · <a href="SECURITY.md">Security model</a> · <a href="CONTRIBUTING.md">Contribute</a> · <a href="LICENSE">MIT</a></p>
 
-Rivet is a Rust CLI for detached file signatures. You can check a native executable,
+The first Rivet component is a Rust CLI for detached file signatures. It checks a native executable,
 installer or any regular file without running it. A separate teaching example
 explores what source-level identifier masking changes after compilation.
 

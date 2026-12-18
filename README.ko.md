@@ -1,5 +1,6 @@
 <p align="center"><img src="assets/rivet.svg" width="96" alt="빗장을 걸어 잠근 R"></p>
 <h1 align="center">Rivet</h1>
+<p align="center">An open-source application protection framework for native software.</p>
 
 배포할 파일에 별도 서명을 만들고, 받은 파일이 서명한 시점과 같은지 검사하는 Rust CLI입니다. 실행 파일과 설치본을 실행하지 않고 검사합니다. 패키지명은 `rivet-native`, 명령어는 `rivet`입니다. 이름이 비슷한 다른 프로젝트가 있으니 이 소스 폴더에서 아래 명령으로 시작하세요.
 
