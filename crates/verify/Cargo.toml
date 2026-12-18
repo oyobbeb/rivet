@@ -1,0 +1,11 @@
+[package]
+name = "rivet-verify"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+repository = "https://github.com/oyobbeb/rivet"
+description = "Verify detached Rivet v1 signatures on bytes and files."
+
+[dependencies]
+ring.workspace = true

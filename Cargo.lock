@@ -355,10 +355,18 @@ dependencies = [
  "aes-gcm",
  "prettyplease",
  "ring",
+ "rivet-verify",
  "serde_json",
  "syn",
  "tempfile",
  "zeroize",
+]
+
+[[package]]
+name = "rivet-verify"
+version = "0.1.0"
+dependencies = [
+ "ring",
 ]
 
 [[package]]
