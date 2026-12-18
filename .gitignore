@@ -1,0 +1,10 @@
+/target/
+/demo-output/
+/demo-keys/
+/restored.rs
+*.key
+*.rvn
+*.pk8
+*.pub
+*.sig
+.DS_Store
