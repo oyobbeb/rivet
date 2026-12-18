@@ -105,6 +105,16 @@ impl Enrollment {
         }
         Ok(Self { scope, public_key })
     }
+
+    /// The public point approved by the administrator, in uncompressed SEC1 form.
+    pub fn public_key(&self) -> &[u8; 65] {
+        &self.public_key
+    }
+
+    /// The exact device proof message for this enrollment and challenge.
+    pub fn message(&self, nonce: &[u8; 32]) -> Vec<u8> {
+        self.scope.message(nonce)
+    }
 }
 
 struct Pending {
@@ -159,8 +169,8 @@ impl Challenges {
         if enrollment != &issued.enrollment {
             return Err(Error::EnrollmentChanged);
         }
-        UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, &enrollment.public_key)
-            .verify(&enrollment.scope.message(nonce), signature_der)
+        UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, enrollment.public_key())
+            .verify(&enrollment.message(nonce), signature_der)
             .map_err(|_| Error::InvalidSignature)
     }
 }

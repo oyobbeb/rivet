@@ -20,6 +20,13 @@ fn identity() -> Value {
     json!({"tenant":"acme","device":"demo-1"})
 }
 
+fn tpm_policy() -> Value {
+    json!({
+        "kind": "tpm2", "ak": hex::encode(key().public_key()),
+        "pcr0": "00".repeat(32), "pcr7": "00".repeat(32)
+    })
+}
+
 struct Fixture {
     _dir: TempDir,
     path: PathBuf,
@@ -124,6 +131,7 @@ async fn revocation_rotation_and_profile_changes_discard_pending_proofs() {
         ("allow_launch", json!(false)),
         ("public_key", json!(hex::encode(key().public_key()))),
         ("profile", json!("premium")),
+        ("attestation", tpm_policy()),
     ] {
         let proof = f.proof().await;
         let mut changed = f.policy();
@@ -140,6 +148,66 @@ async fn revocation_rotation_and_profile_changes_discard_pending_proofs() {
     f.save(json!({"audience":"example.org","devices":[]}));
     assert_eq!(f.post("/v1/launch", proof).await.0, DENIED);
     assert_eq!(f.post("/v1/challenge", identity()).await.0, DENIED);
+}
+
+#[tokio::test]
+async fn malformed_attestation_policy_never_falls_back_to_device_only() {
+    let f = Fixture::new();
+    let mut settings = vec![Value::Null, json!({})];
+    for (field, value) in [
+        ("kind", "unknown".to_owned()),
+        ("ak", hex::encode(f.key.public_key())),
+        ("ak", "03".repeat(65)),
+        ("pcr0", "00".repeat(31)),
+        ("pcr7", "zz".repeat(32)),
+        ("extra", "ignored".to_owned()),
+    ] {
+        let mut config = tpm_policy();
+        config[field] = value.into();
+        settings.push(config);
+    }
+    for setting in settings {
+        let proof = f.proof().await;
+        let mut changed = f.policy();
+        changed["devices"][0]["attestation"] = setting;
+        f.save(changed);
+        assert_eq!(f.post("/v1/launch", proof.clone()).await.0, UNAVAILABLE);
+        assert_eq!(f.post("/v1/challenge", identity()).await.0, UNAVAILABLE);
+        f.save(f.policy());
+        assert_eq!(f.post("/v1/launch", proof).await.0, DENIED);
+    }
+}
+
+#[tokio::test]
+async fn only_the_operator_can_select_attestation_keys_and_measurements() {
+    let f = Fixture::new();
+    let proof = f.proof().await;
+    let mut unsolicited = proof.clone();
+    unsolicited["attestation"] = json!({"quote":"ab","signature":"cd"});
+    assert_eq!(f.post("/v1/launch", unsolicited).await.0, DENIED);
+    assert_eq!(f.post("/v1/launch", proof).await.0, DENIED);
+
+    let mut policy = f.policy();
+    policy["devices"][0]["attestation"] = tpm_policy();
+    f.save(policy);
+    assert_eq!(f.post("/v1/launch", f.proof().await).await.0, DENIED);
+    for evidence in [
+        Value::Null,
+        json!({"quote":"zz", "signature":"ab"}),
+        json!({"quote":"ab", "signature":"cd"}),
+    ] {
+        let mut proof = f.proof().await;
+        proof["attestation"] = evidence;
+        assert_eq!(f.post("/v1/launch", proof).await.0, DENIED);
+    }
+    for field in ["ak", "pcr0", "pcr7", "isTrusted"] {
+        let mut proof = f.proof().await;
+        proof["attestation"] = json!({"quote":"ab", "signature":"cd", (field):true});
+        assert_eq!(
+            f.post("/v1/launch", proof).await.0,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
+    }
 }
 
 #[tokio::test]

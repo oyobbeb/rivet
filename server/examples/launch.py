@@ -61,7 +61,11 @@ def exercise(binary, directory, public_key, sign):
             server.terminate()
 
 
-def run_openssl(binary, directory):
+def device_message(nonce):
+    return b"Rivet/device/v1\0demo.example\0acme\0device-1\0launch\0" + bytes.fromhex(nonce)
+
+
+def openssl_device(directory):
     def openssl(*args, data=None):
         return check_output(["openssl", *args], cwd=directory, input=data)
 
@@ -71,10 +75,14 @@ def run_openssl(binary, directory):
         raise RuntimeError("Expected a P-256 subject public key")
 
     def sign(nonce):
-        message = b"Rivet/device/v1\0demo.example\0acme\0device-1\0launch\0" + bytes.fromhex(nonce)
-        return openssl("dgst", "-sha256", "-sign", "device.pem", data=message).hex()
+        return openssl("dgst", "-sha256", "-sign", "device.pem", data=device_message(nonce)).hex()
 
-    exercise(binary, directory, der[-65:].hex(), sign)
+    return der[-65:], sign
+
+
+def run_openssl(binary, directory):
+    public_key, sign = openssl_device(directory)
+    exercise(binary, directory, public_key.hex(), sign)
 
 
 def run_native(binary, directory, command):

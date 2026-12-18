@@ -570,8 +570,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "rivet-device"
+name = "rivet-attestation"
 version = "0.1.0"
+dependencies = [
+ "ring",
+]
+
+[[package]]
+name = "rivet-device"
+version = "0.1.1"
 dependencies = [
  "ring",
 ]
@@ -597,6 +604,7 @@ dependencies = [
  "axum",
  "hex",
  "ring",
+ "rivet-attestation",
  "rivet-device",
  "serde",
  "serde_json",

@@ -12,6 +12,7 @@ use axum::{
 };
 use hex::FromHex;
 use policy::{Gate, Snapshot};
+use rivet_attestation::{Tpm2Quote, Verifier, binding};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{env, io::Write, net::Ipv4Addr, path::PathBuf, sync::Arc};
@@ -35,6 +36,14 @@ struct Launch {
     tenant: String,
     device: String,
     nonce: String,
+    signature: String,
+    attestation: Option<Evidence>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Evidence {
+    quote: String,
     signature: String,
 }
 
@@ -79,6 +88,20 @@ async fn launch(State(gate): State<Shared>, Json(request): Json<Launch>) -> Repl
             .map_err(|_| DENIED)?;
         if !approval.allow_launch {
             return Err(DENIED);
+        }
+        match (&approval.attestation, request.attestation) {
+            (None, None) => {}
+            (Some(policy), Some(evidence)) => {
+                let enrollment = &approval.enrollment;
+                let expected = binding(enrollment.public_key(), &enrollment.message(&nonce))
+                    .map_err(|_| DENIED)?;
+                let quote = Tpm2Quote {
+                    attest: &hex::decode(evidence.quote).map_err(|_| DENIED)?,
+                    signature_der: &hex::decode(evidence.signature).map_err(|_| DENIED)?,
+                };
+                policy.verify(&expected, quote).map_err(|_| DENIED)?;
+            }
+            _ => return Err(DENIED),
         }
         Ok(Json(json!({"profile": approval.profile})))
     })

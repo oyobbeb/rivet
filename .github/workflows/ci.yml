@@ -51,6 +51,11 @@ jobs:
       - run: cargo test --workspace --locked
       - if: runner.os == 'Linux'
         run: python3 server/examples/launch.py target/debug/rivet-server
+      - name: Check attested launch with a disposable software TPM
+        if: runner.os == 'Linux'
+        run: |
+          docker build --tag rivet-swtpm:ci server/examples/swtpm
+          python3 -B server/examples/attested_launch.py target/debug/rivet-server rivet-swtpm:ci
       - run: cargo run --locked --example compare
       - run: cargo run --locked --release -- demo
 

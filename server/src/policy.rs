@@ -1,4 +1,5 @@
 use hex::FromHex;
+use rivet_attestation::Tpm2;
 use rivet_device::{Challenges, Enrollment, Scope};
 use serde::Deserialize;
 use std::{
@@ -25,12 +26,29 @@ struct Device {
     public_key: String,
     allow_launch: bool,
     profile: String,
+    #[serde(default)]
+    attestation: Attestation,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(tag = "kind", deny_unknown_fields)]
+enum Attestation {
+    #[default]
+    #[serde(skip)]
+    Omitted,
+    #[serde(rename = "tpm2")]
+    Tpm2 {
+        ak: String,
+        pcr0: String,
+        pcr7: String,
+    },
 }
 
 pub(super) struct Approval {
     pub enrollment: Enrollment,
     pub allow_launch: bool,
     pub profile: String,
+    pub attestation: Option<Tpm2>,
 }
 
 pub(super) struct Snapshot {
@@ -49,10 +67,23 @@ impl Snapshot {
         for row in policy.devices {
             let scope = Scope::new(&policy.audience, &row.tenant, &row.device, "launch").ok()?;
             let key = <[u8; 65]>::from_hex(&row.public_key).ok()?;
+            let attestation = match row.attestation {
+                Attestation::Omitted => None,
+                Attestation::Tpm2 { ak, pcr0, pcr7 } => {
+                    let ak = <[u8; 65]>::from_hex(ak).ok()?;
+                    if ak == key {
+                        return None;
+                    }
+                    let pcr0 = <[u8; 32]>::from_hex(pcr0).ok()?;
+                    let pcr7 = <[u8; 32]>::from_hex(pcr7).ok()?;
+                    Some(Tpm2::new(&ak, &pcr0, &pcr7).ok()?)
+                }
+            };
             let approval = Approval {
                 enrollment: Enrollment::new(scope, &key).ok()?,
                 allow_launch: row.allow_launch,
                 profile: row.profile,
+                attestation,
             };
             if devices.insert((row.tenant, row.device), approval).is_some() {
                 return None;

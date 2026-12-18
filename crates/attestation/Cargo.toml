@@ -1,0 +1,11 @@
+[package]
+name = "rivet-attestation"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+description = "Verify request-bound evidence against an independently pinned policy."
+repository = "https://github.com/oyobbeb/rivet"
+
+[dependencies]
+ring.workspace = true
