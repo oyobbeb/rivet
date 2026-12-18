@@ -14,6 +14,21 @@ Keep each pull request focused. Include a failing regression case, the expected
 behavior and the platforms you tested. Use synthetic files and temporary keys.
 Read [SECURITY.md](SECURITY.md) before proposing changes to key handling.
 
+## Branches
+
+- `main` points to a stable commit in the history of `develop`. Advance it
+  only to a tested commit that leaves `develop` at least one commit ahead.
+- `develop` is the default branch. Integrate features here.
+- Start every `feature/<topic>` from the latest `develop`, including fixes
+  and documentation. Rebase on `develop` before integration if it has moved.
+
+Use rebase or squash to integrate each feature. Keep the history linear.
+For a direct integration, fast-forward `develop` to the tested tip after
+rebasing or squashing locally. CI checks branch ancestry on pushes and
+checks both the source and target of pull requests.
+
+## Choosing a change
+
 Good first contributions include a negative CLI test, a clearer error message
 or an additional small arithmetic fixture. For a proposed syntax extension,
 cover both a successful rewrite and rejection of ambiguous input. For a file

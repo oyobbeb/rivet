@@ -4,6 +4,35 @@ permissions:
   contents: read
 
 jobs:
+  branches:
+    if: github.event_name == 'pull_request' || github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch ancestry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          compare() {
+            gh api "repos/$GITHUB_REPOSITORY/compare/$1...$2?per_page=1" --jq .status
+          }
+          if [[ -n "$PR_SHA" ]]; then
+            [[ "$GITHUB_BASE_REF" == develop && "$GITHUB_HEAD_REF" == feature/?* ]] ||
+              { echo "::error::Open feature/* against develop"; exit 1; }
+          fi
+          case "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" in
+            main) result=$(compare "$GITHUB_SHA" develop) ;;
+            develop) result=$(compare main "$GITHUB_SHA") ;;
+            feature/?*)
+              result=$(compare develop "${PR_SHA:-$GITHUB_SHA}")
+              if [[ "$result" == identical ]]; then exit 0; fi
+              ;;
+            *) echo "::error::Use main, develop or feature/*"; exit 1 ;;
+          esac
+          [[ "$result" == ahead ]] ||
+            { echo "::error::Expected main < develop <= feature/*, got $result"; exit 1; }
+
   test:
     runs-on: ${{ matrix.os }}
     strategy:
