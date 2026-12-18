@@ -19,6 +19,23 @@ or an additional small arithmetic fixture. For a proposed syntax extension,
 cover both a successful rewrite and rejection of ambiguous input. For a file
 format change, describe migration and compatibility before changing the version.
 
+## Source layout
+
+Rivet builds the `rivet` command from a single Cargo package, `rivet-native`.
+
+- [`main.rs`](src/main.rs) sets the exit status and reports errors.
+- [`cli.rs`](src/cli.rs) handles arguments, command dispatch and output.
+- [`files.rs`](src/files.rs) limits reads and writes new files without overwriting existing ones.
+- [`signing.rs`](src/signing.rs) creates signing keys, signs files and verifies signatures.
+- [`masking.rs`](src/masking.rs) runs the identifier example. Its private modules
+  [`formula`](src/masking/formula.rs) and [`vault`](src/masking/vault.rs) handle
+  syntax rewriting and the encrypted name table.
+
+Keep unit tests next to the code they exercise. Test the command line in
+[`tests/cli.rs`](tests/cli.rs) with disposable inputs.
+
+## Platform checks
+
 The CI workflow targets Linux, macOS and Windows. A local object comparison
 reports an observation for that particular compiler and target. Avoid requiring
 identical objects across different compilers.
