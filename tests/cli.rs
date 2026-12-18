@@ -23,6 +23,19 @@ fn make(dir: &Path, source: &str) {
 }
 
 #[test]
+fn help_and_invalid_usage_go_to_different_streams() {
+    let dir = tempdir().unwrap();
+    let help = cli(dir.path(), &["--help"]);
+    assert!(help.status.success());
+    assert!(!help.stdout.is_empty() && help.stderr.is_empty());
+
+    let missing_args = cli(dir.path(), &["verify"]);
+    assert!(!missing_args.status.success());
+    assert!(missing_args.stdout.is_empty());
+    assert!(missing_args.stderr.ends_with(&help.stdout));
+}
+
+#[test]
 fn sample_compiles_and_matches_for_10001_quantities() {
     let dir = tempdir().unwrap();
     let d = dir.path();

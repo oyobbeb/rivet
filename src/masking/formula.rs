@@ -145,7 +145,7 @@ impl Scope<'_> {
 
 pub fn rewrite(source: &str, restore: Option<&[String]>) -> Result<(String, Vec<String>)> {
     // Keep the parser's input and recursive expression depth bounded.
-    if source.len() > 16_384
+    if source.len() as u64 > super::SOURCE_LIMIT
         || source
             .bytes()
             .filter(|b| {

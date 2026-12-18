@@ -1,5 +1,6 @@
 //! Detached file signatures for local verification against a trusted public key.
-use crate::{Result, read, write_new};
+use crate::Result;
+use crate::files::{read, write_new};
 use ring::{
     digest,
     rand::SystemRandom,
