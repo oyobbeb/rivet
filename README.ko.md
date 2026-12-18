@@ -2,7 +2,15 @@
 <h1 align="center">Rivet</h1>
 <p align="center">An open-source application protection framework for native software.</p>
 
-배포할 파일에 별도 서명을 만들고, 받은 파일이 서명한 시점과 같은지 검사하는 Rust CLI입니다. 실행 파일과 설치본을 실행하지 않고 검사합니다. 패키지명은 `rivet-native`, 명령어는 `rivet`입니다. 이름이 비슷한 다른 프로젝트가 있으니 이 소스 폴더에서 아래 명령으로 시작하세요.
+Rivet은 배포 파일의 서명을 검증하고, 등록한 기기에만 서버의 실행 프로필을 제공하는 실험 단계의 SDK입니다. Rust CLI 패키지명은 `rivet-native`, 명령어는 `rivet`입니다.
+
+| 하고 싶은 일 | 시작할 곳 |
+| --- | --- |
+| Rust 앱에서 파일이나 바이트 검증 | [서명 검증 라이브러리](crates/verify/README.md) |
+| 기기별 공개키 등록과 일회용 요청 서명 | [기기 인증](crates/device/README.md) |
+| 서버에서 실행 프로필 접근 제어 | [Axum 예제](server/README.md) |
+| Tauri 앱 시작 시 리소스 확인 | [Tauri 연동](integrations/tauri/README.md) |
+| Swift와 Java에서 서명 검증 및 기기 인증 | [iOS와 Android 연동](integrations/mobile/README.md) |
 
 ## 파일 서명과 검증
 
@@ -22,6 +30,19 @@ cargo run --locked -- verify fixtures/price.rs demo-keys/verify.pub demo.sig
 - `demo.sig`는 파일과 함께 배포할 수 있는 서명입니다. Windows Authenticode, Tauri 업데이트 서명과는 별도 형식입니다.
 
 검증 성공은 지정한 공개키와 파일 바이트에 관한 결과입니다. 실행 중인 프로세스와 기기의 신뢰성, 현재 버전의 사용 권한은 따로 확인해야 합니다.
+
+## 기기와 서버 간 인증
+
+Python 3와 OpenSSL 3을 설치한 환경에서 아래 명령을 실행하세요. Windows에서는 실행 파일 경로에 `.exe`를 붙이세요.
+
+```sh
+cargo build --locked -p rivet-server
+python3 server/examples/launch.py target/debug/rivet-server
+```
+
+예제는 임시 기기 키를 등록하고 로컬 서버를 띄웁니다. 유효한 요청에 프로필을 한 번 반환하고 재사용, 다른 테넌트의 요청, 권한 회수 후 접근을 거부합니다.
+
+서버는 자신이 제공하는 데이터의 접근을 통제합니다. 로컬 프로그램의 실행이나 역공학을 완전히 차단할 수는 없습니다. TPM, Apple App Attest, Android Play Integrity는 [원격 증명 연구](docs/attestation.md) 단계입니다.
 
 ## 이름을 바꾸면 컴파일 결과도 바뀔까
 

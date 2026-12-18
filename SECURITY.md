@@ -1,7 +1,8 @@
 # Security model
 
-Rivet is an experimental local CLI. Its file formats have no independent security
-audit and can change before 1.0. Use synthetic inputs and disposable keys to evaluate it.
+Rivet is experimental. Its protocols and integrations have no independent
+security audit and can change before 1.0. Use synthetic inputs and disposable
+keys to evaluate them.
 
 ## File verification
 
@@ -20,6 +21,35 @@ audit and can change before 1.0. Use synthetic inputs and disposable keys to eva
   can still verify after a downgrade.
 - This format is independent of Authenticode and Tauri updater signatures.
   Rivet does not publish, execute, authorize or install the file.
+
+## Device authentication and authorization
+
+- Release keys and device keys have different purposes. Enroll a separate P-256
+  public key per device through a trusted administrator. Never enroll a key
+  from an unverified proof request. Protect and authenticate the enrollment
+  channel before using a real device.
+- [Device proofs](crates/device/README.md) bind a nonce to an audience, tenant,
+  device and operation. The loopback [server](server/README.md) checks a local
+  allowlist. An observed policy change or read failure drops pending proofs.
+  A machine owner who controls this service can replace its policy.
+- The example returns a profile name for one approved request. Apply access
+  control directly to each protected server operation. A locally cached profile
+  cannot grant access. Revocation does not recall previously released data.
+- Keep the service private. Production use requires authenticated transport,
+  abuse limits, durable enrollment, and shared replay protection. Malformed
+  requests must never fall back to an earlier approval.
+
+## Native integrations
+
+The Tauri plugin retains the exact bytes it verified in native state. The app
+must propagate initialization errors. The mobile bridge borrows C buffers for
+one call. Callers must supply readable, immutable memory of the declared size.
+Bound untrusted payloads before allocating or copying them. Use the same bytes
+after verification. Keep private device keys in the platform key store.
+
+A valid proof cannot identify a specific running process or prove hardware key
+storage. Rivet does not prevent reverse engineering. See the
+[platform evidence study](docs/attestation.md) for proposed checks and limits.
 
 ## Identifier experiment
 

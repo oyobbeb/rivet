@@ -3,10 +3,10 @@
 Use a current stable Rust toolchain and a native linker. Run from the project root.
 
 ```sh
-cargo fmt --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo build --locked
-cargo test --locked
+cargo fmt --all --check
+cargo clippy --workspace --locked --all-targets -- -D warnings
+cargo build --workspace --locked
+cargo test --workspace --locked
 cargo run --locked --example compare
 ```
 
@@ -21,12 +21,22 @@ format change, describe migration and compatibility before changing the version.
 
 ## Source layout
 
-Rivet builds the `rivet` command from a single Cargo package, `rivet-native`.
+The root workspace includes the `rivet-native` CLI, two libraries and a
+reference server. The optional adapters use separate manifests and lockfiles
+to keep their platform and toolchain dependencies out of the core.
+
+- [`crates/verify`](crates/verify/) owns the release signature format and independent test vector.
+- [`crates/device`](crates/device/) owns the challenge protocol, expiry and replay checks.
+- [`server`](server/) loads operator policy and protects the launch endpoint.
+- [`integrations/tauri`](integrations/tauri/) checks release data before exposing it to native code.
+- [`integrations/mobile`](integrations/mobile/) contains the Swift, C and JNI boundaries.
+
+The CLI lives in [`src`](src/).
 
 - [`main.rs`](src/main.rs) sets the exit status and reports errors.
 - [`cli.rs`](src/cli.rs) handles arguments, command dispatch and output.
 - [`files.rs`](src/files.rs) limits reads and writes new files without overwriting existing ones.
-- [`signing.rs`](src/signing.rs) creates signing keys, signs files and verifies signatures.
+- [`signing.rs`](src/signing.rs) owns the private signing operations and calls the verifier.
 - [`masking.rs`](src/masking.rs) runs the identifier example. Its private modules
   [`formula`](src/masking/formula.rs) and [`vault`](src/masking/vault.rs) handle
   syntax rewriting and the encrypted name table.
@@ -36,7 +46,13 @@ Keep unit tests next to the code they exercise. Test the command line in
 
 ## Platform checks
 
-The CI workflow targets Linux, macOS and Windows. A local object comparison
+Run the [server exchange](server/README.md) with Python 3 and OpenSSL 3.
+Run `cargo test --manifest-path integrations/tauri/Cargo.toml --locked` with
+the [Tauri prerequisites](integrations/tauri/README.md). The [mobile checks](integrations/mobile/README.md)
+compile the native libraries and exercise Swift and Java with disposable keys.
+Keep real devices and simulator results separate in reports.
+
+The CI workflow targets Linux, macOS and Windows for the root workspace. A local object comparison
 reports an observation for that particular compiler and target. Avoid requiring
 identical objects across different compilers.
 

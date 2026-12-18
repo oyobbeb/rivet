@@ -3,13 +3,21 @@
 <p align="center">An open-source application protection framework for native software.</p>
 <p align="center"><a href="README.ko.md">한국어</a> · <a href="SECURITY.md">Security model</a> · <a href="CONTRIBUTING.md">Contribute</a> · <a href="LICENSE">MIT</a></p>
 
-The first Rivet component is a Rust CLI for detached file signatures. It checks a native executable,
-installer or any regular file without running it. A separate teaching example
-explores what source-level identifier masking changes after compilation.
+Rivet verifies signed release files and authenticates devices for a protected
+server operation. The offline CLI signs and verifies files without executing
+them. The SDK also accepts in-memory data.
 
-**Status** · Early prototype. The Cargo package is `rivet-native`. The local binary
-is `rivet`. Other projects use similar names. Run from this checkout to select
-this implementation explicitly.
+**Status** · Experimental. The root package is `rivet-native` and the CLI is
+`rivet`. Use this checkout for the examples. See the [roadmap](ROADMAP.md)
+for remaining work before production use.
+
+| Goal | Start here |
+| --- | --- |
+| Check a file or byte buffer in Rust | [rivet-verify](crates/verify/README.md) |
+| Prove possession of an enrolled P-256 key | [rivet-device](crates/device/README.md) |
+| Authorize a launch profile with Axum | [Local service](server/README.md) |
+| Verify release data when a Tauri app starts | [Tauri 2 adapter](integrations/tauri/README.md) |
+| Verify bytes and sign a launch request with Swift or Java | [iOS and Android](integrations/mobile/README.md) |
 
 ## Try it locally
 
@@ -42,6 +50,19 @@ paths for repeated experiments. Rivet refuses to overwrite existing files.
 A valid signature links the bytes to the holder of the corresponding key.
 It says nothing about which device is running the program, its current memory,
 or the freshness of this version. See the [wire format and trust assumptions](SECURITY.md).
+
+## Try device authorization
+
+Run a local HTTP exchange with disposable keys, Python 3 and OpenSSL 3.
+
+```sh
+cargo build --locked -p rivet-server
+python3 server/examples/launch.py target/debug/rivet-server
+```
+
+On Windows use the `.exe` suffix. The demo provisions a public key in a
+temporary policy. One signed request receives a profile. Replay, a different
+tenant and revocation are denied. The server listens only on loopback.
 
 ## Experiment with identifiers
 
@@ -92,10 +113,10 @@ checks cannot replace compilation. The CLI never compiles the supplied text.
 
 ## Project scope
 
-The current CLI works offline after building. It does not provide executable
-encryption, platform code signing, remote attestation, enrollment or revocation.
-The [roadmap](ROADMAP.md) describes the boundaries of those future integrations.
+A signed file can still be inspected. Local checks cannot prevent reverse
+engineering or force a machine owner to run a particular program. The server
+controls access to the data it holds. Hardware attestation remains
+[research](docs/attestation.md).
 
-Run `cargo test --locked` to check the signature and round-trip tests, including
-the fixture's behavior across 10,001 inputs. See [CONTRIBUTING.md](CONTRIBUTING.md)
-for the complete checks and how to propose changes.
+Run `cargo test --workspace --locked` for the core and server tests. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for optional adapter checks.

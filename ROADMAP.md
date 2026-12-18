@@ -1,47 +1,40 @@
 # Rivet roadmap
 
-## Available in the local prototype
+These are milestones. The working packages are development builds.
+See the [verification record](docs/verification.md) for tested environments and gaps.
+No tag, publication or security certification is implied.
 
-Detached signing and offline file verification work on ordinary files.
-The separate identifier lab measures compiler behavior on a fixed example.
+| Milestone | Deliverable | Current evidence |
+| --- | --- | --- |
+| v0.2 | Standalone [release verifier](crates/verify/README.md) | File and byte APIs, independent OpenSSL vector, CLI interoperability |
+| v0.3 | [Device enrollment and authentication](crates/device/README.md) | Administrator-approved P-256 keys, scoped challenges, expiry and replay tests |
+| v0.4 | [Server access control](server/README.md) | Loopback launch profile service with revocation and key rotation. Production deployment remains open. |
+| v0.5 | [TPM and remote attestation research](docs/attestation.md) | Platform comparison and test plan. No hardware verdicts in the current service. |
+| v1.0 | Validated native application protection SDK | Release criteria below remain open. |
 
-## Proposed milestones
+The [Tauri](integrations/tauri/README.md) adapter verifies release data during
+startup. The [mobile](integrations/mobile/README.md) adapters check signed
+bytes and create launch proofs on iOS and Android. The core stays independent
+of all UI frameworks.
 
-1. **Release verification library.** Publish stable test vectors, document key
-   rotation and design a signed release manifest with explicit version policy.
-   Preserve independent platform and updater signatures.
-2. **Device enrollment.** Prototype possession checks using per-device keys,
-   server challenges and explicit administrator approval. Test replay, lost
-   devices, expiration and revocation. Scope permissions to a device and tenant.
-3. **Application evidence.** Evaluate platform-specific attestation independently
-   of file signatures. A client-reported hash alone cannot establish which code
-   is running. Document unsupported hardware and recovery paths.
-4. **Server authorization.** Check permissions for each protected operation on
-   the server. Define retry and outage handling before adding a native or Tauri
-   adapter. Revocation applies to future authorization decisions.
+## Before a production access service
 
-These are design topics. No server, enrollment service, remote code execution
-or Tauri plugin ships in the prototype. Future package names remain open.
+- Authenticate the administrator and enrollment channel. Test device loss,
+  replacement, rotation and least-privilege tenant administration.
+- Authenticate the service with TLS. Apply request limits and atomically
+  consume challenges across replicas. Test concurrent requests and outages.
+- Check each sensitive operation on the server. A client can ignore its own
+  launch screen. Revocation only affects future authorization decisions.
 
-## What a server decision would mean
+## v1.0 release criteria
 
-A healthy network connection establishes reachability. The proposed service would
-handle authentication and authorization separately, with different outcomes for
-failures at each step.
-
-| Situation | Decision for a protected online operation |
-| --- | --- |
-| Service unreachable | Report the outage. No fresh authorization is available. |
-| Connected, device unknown | Deny until the device is enrolled. |
-| Valid key proof, permission revoked | Deny even though authentication succeeded. |
-| Valid key proof, permitted action | Allow only the requested operation within policy. |
-| Valid key proof, runtime integrity required | Require independent evidence about the running software. |
-
-Keep long-lived server signing keys on the server. A device can prove possession
-of its own key without receiving a shared master secret. Any future offline
-grace period would introduce a delay before revocation takes effect. This is a
-design sketch. The current CLI makes no network requests.
-
-Relevant standards include [OAuth DPoP](https://www.rfc-editor.org/rfc/rfc9449.html)
-for sender-constrained tokens and [RATS Architecture](https://www.rfc-editor.org/rfc/rfc9334.html)
-for remote attestation.
+- Freeze versioned wire formats and cross-language test vectors. Define a signed
+  release manifest, key rotation, rollback policy and migration from v1 file signatures.
+- Publish supported OS, compiler and ABI combinations. Test packaged desktop apps,
+  physical iOS and Android devices, install upgrades and recovery on each.
+- Validate every advertised hardware claim against a real provider or mark it
+  unsupported. Run the [attestation experiments](docs/attestation.md).
+- Complete independent security review, including the native memory boundary,
+  protocol, replay protection, enrollment process and server configuration.
+- Document performance and resource limits, release provenance, security response
+  and key compromise recovery. Preserve platform code signing and updater checks.
